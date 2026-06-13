@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Spend | Premium Expense Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background Glow Blobs -->
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+    <div class="glow-blob blob-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="trending-up"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>ApexSpend</h1>
+                    <span>Personal Finance Dashboard</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="themeToggleBtn" class="btn btn-secondary btn-icon" title="Toggle Theme" style="display: none;">
+                    <i data-lucide="sun"></i>
+                </button>
+                <button id="importDataTrigger" class="btn btn-secondary btn-with-icon">
+                    <i data-lucide="upload-cloud"></i>
+                    <span>Import CSV</span>
+                </button>
+                <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+                <button id="exportDataBtn" class="btn btn-secondary btn-with-icon">
+                    <i data-lucide="download-cloud"></i>
+                    <span>Export CSV</span>
+                </button>
+                <button id="clearDataBtn" class="btn btn-danger btn-with-icon">
+                    <i data-lucide="trash-2"></i>
+                    <span>Clear Data</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="dashboard-grid">
+            
+            <!-- ROW 1: Statistics Cards -->
+            <section class="stats-row grid-col-4">
+                <!-- Card 1: Total Spent -->
+                <div class="stat-card spent-card">
+                    <div class="card-glow"></div>
+                    <div class="stat-header">
+                        <span class="stat-label">Total Spent</span>
+                        <div class="stat-icon icon-spent">
+                            <i data-lucide="arrow-up-right"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="totalSpentVal">$0.00</div>
+                    <div class="stat-footer">
+                        <span class="trend-indicator text-muted" id="averageSpentVal">Daily Avg: $0.00</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Budget Limit -->
+                <div class="stat-card budget-card">
+                    <div class="card-glow"></div>
+                    <div class="stat-header">
+                        <span class="stat-label">Monthly Budget</span>
+                        <div class="stat-icon icon-budget">
+                            <i data-lucide="wallet"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value-container">
+                        <div class="stat-value" id="budgetLimitVal">$1,000.00</div>
+                        <button id="editBudgetBtn" class="btn-edit-icon" title="Change Budget">
+                            <i data-lucide="edit-3"></i>
+                        </button>
+                    </div>
+                    <!-- Budget Progress Bar -->
+                    <div class="budget-progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="budgetProgressFill" style="width: 0%;"></div>
+                        </div>
+                        <div class="progress-stats">
+                            <span id="budgetPercentVal">0% Used</span>
+                            <span id="budgetRemainingText">Remaining: $1,000.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Remaining Balance -->
+                <div class="stat-card balance-card">
+                    <div class="card-glow"></div>
+                    <div class="stat-header">
+                        <span class="stat-label">Remaining Balance</span>
+                        <div class="stat-icon icon-balance">
+                            <i data-lucide="piggy-bank"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="remainingBalanceVal">$1,000.00</div>
+                    <div class="stat-footer">
+                        <span class="trend-indicator text-success" id="balanceStatusText">All good!</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Top Category -->
+                <div class="stat-card category-card">
+                    <div class="card-glow"></div>
+                    <div class="stat-header">
+                        <span class="stat-label">Top Spending Area</span>
+                        <div class="stat-icon icon-category">
+                            <i data-lucide="pie-chart"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="topCategoryVal">None</div>
+                    <div class="stat-footer">
+                        <span class="trend-indicator" id="topCategorySpentVal">$0.00 spent</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROW 2: Charts and Quick Actions -->
+            <section class="charts-section grid-col-8">
+                <!-- Trend Chart Container -->
+                <div class="dashboard-panel chart-panel flex-2">
+                    <div class="card-glow"></div>
+                    <div class="panel-header">
+                        <div class="panel-title-group">
+                            <i data-lucide="activity"></i>
+                            <h3>Spending Trends</h3>
+                        </div>
+                        <div class="panel-header-actions">
+                            <select id="trendTimeframe" class="custom-select-small">
+                                <option value="current-month">This Month</option>
+                                <option value="all-time">All Time</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="spendingTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Breakdown Chart Container -->
+                <div class="dashboard-panel chart-panel flex-1">
+                    <div class="card-glow"></div>
+                    <div class="panel-header">
+                        <div class="panel-title-group">
+                            <i data-lucide="donut"></i>
+                            <h3>Breakdown</h3>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper doughnut-wrapper">
+                        <canvas id="categoryBreakdownChart"></canvas>
+                        <div class="chart-center-label" id="chartCenterLabel">
+                            <span class="center-title">Total</span>
+                            <span class="center-value" id="chartCenterSpent">$0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROW 3: Form Inputs & Transaction Table -->
+            <section class="details-section grid-col-12">
+                <!-- Left: Form and Presets -->
+                <div class="sidebar-forms">
+                    <!-- Preset Quick Adds -->
+                    <div class="dashboard-panel">
+                        <div class="card-glow"></div>
+                        <div class="panel-header">
+                            <div class="panel-title-group">
+                                <i data-lucide="zap"></i>
+                                <h3>Quick Presets</h3>
+                            </div>
+                        </div>
+                        <div class="presets-grid">
+                            <button class="preset-btn" data-title="☕ Coffee" data-amount="3.50" data-category="Food">
+                                <span class="preset-icon">☕</span>
+                                <span class="preset-name">Coffee</span>
+                                <span class="preset-price">$3.50</span>
+                            </button>
+                            <button class="preset-btn" data-title="🍔 Lunch" data-amount="12.00" data-category="Food">
+                                <span class="preset-icon">🍔</span>
+                                <span class="preset-name">Lunch</span>
+                                <span class="preset-price">$12.00</span>
+                            </button>
+                            <button class="preset-btn" data-title="🚗 Gas/Fuel" data-amount="35.00" data-category="Transport">
+                                <span class="preset-icon">🚗</span>
+                                <span class="preset-name">Gas/Fuel</span>
+                                <span class="preset-price">$35.00</span>
+                            </button>
+                            <button class="preset-btn" data-title="🍿 Cinema Ticket" data-amount="15.00" data-category="Entertainment">
+                                <span class="preset-icon">🍿</span>
+                                <span class="preset-name">Movie</span>
+                                <span class="preset-price">$15.00</span>
+                            </button>
+                            <button class="preset-btn" data-title="🛒 Supermarket" data-amount="60.00" data-category="Shopping">
+                                <span class="preset-icon">🛒</span>
+                                <span class="preset-name">Groceries</span>
+                                <span class="preset-price">$60.00</span>
+                            </button>
+                            <button class="preset-btn" data-title="🏥 Pharmacy" data-amount="20.00" data-category="Health">
+                                <span class="preset-icon">🏥</span>
+                                <span class="preset-name">Pharmacy</span>
+                                <span class="preset-price">$20.00</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Add Expense Form -->
+                    <div class="dashboard-panel">
+                        <div class="card-glow"></div>
+                        <div class="panel-header">
+                            <div class="panel-title-group">
+                                <i data-lucide="plus-circle"></i>
+                                <h3>Add Transaction</h3>
+                            </div>
+                        </div>
+                        <form id="addExpenseForm" class="expense-form">
+                            <div class="form-group">
+                                <label for="expenseTitle">Title *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="tag"></i>
+                                    <input type="text" id="expenseTitle" placeholder="e.g. Netflix Subscription" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="expenseAmount">Amount ($) *</label>
+                                    <div class="input-with-icon">
+                                        <i data-lucide="dollar-sign"></i>
+                                        <input type="number" id="expenseAmount" step="0.01" min="0.01" placeholder="0.00" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="expenseCategory">Category *</label>
+                                    <div class="input-with-icon">
+                                        <i data-lucide="grid"></i>
+                                        <select id="expenseCategory" required>
+                                            <option value="" disabled selected>Select category</option>
+                                            <option value="Food">🍔 Food & Dining</option>
+                                            <option value="Shopping">🛒 Shopping</option>
+                                            <option value="Transport">🚗 Transport</option>
+                                            <option value="Utilities">💡 Utilities & Bills</option>
+                                            <option value="Entertainment">🎬 Entertainment</option>
+                                            <option value="Health">🏥 Health & Medical</option>
+                                            <option value="Travel">✈️ Travel</option>
+                                            <option value="Others">📦 Miscellaneous</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="expenseDate">Date *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="calendar"></i>
+                                    <input type="date" id="expenseDate" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="expenseDesc">Description (Optional)</label>
+                                <div class="input-with-icon align-start">
+                                    <i data-lucide="align-left" style="margin-top: 10px;"></i>
+                                    <textarea id="expenseDesc" placeholder="Additional notes..." rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-submit">
+                                <i data-lucide="plus"></i>
+                                <span>Add Expense</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Developer Contact Card -->
+                    <div class="dashboard-panel contact-card">
+                        <div class="card-glow"></div>
+                        <div class="panel-header">
+                            <div class="panel-title-group">
+                                <i data-lucide="user"></i>
+                                <h3>Contact Developer</h3>
+                            </div>
+                        </div>
+                        <div class="contact-details">
+                            <div class="profile-header">
+                                <div class="profile-avatar">EF</div>
+                                <div class="profile-info">
+                                    <h4 class="profile-name">Eman Fatima</h4>
+                                    <span class="profile-role">Owner & Developer</span>
+                                </div>
+                            </div>
+                            <div class="contact-info-list">
+                                <a href="mailto:eman12fatima12@gmail.com" class="contact-item">
+                                    <i data-lucide="mail"></i>
+                                    <span>eman12fatima12@gmail.com</span>
+                                </a>
+                                <div class="contact-item">
+                                    <i data-lucide="map-pin"></i>
+                                    <span>Rawalpindi, Pakistan</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Expenses List & Filters -->
+                <div class="dashboard-panel transaction-panel">
+                    <div class="card-glow"></div>
+                    <div class="panel-header flex-column-mobile">
+                        <div class="panel-title-group">
+                            <i data-lucide="list"></i>
+                            <h3>Transaction Ledger</h3>
+                        </div>
+                        
+                        <!-- Search and Controls -->
+                        <div class="ledger-controls">
+                            <div class="search-box">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="searchFilter" placeholder="Search transactions...">
+                            </div>
+                            <div class="filter-group">
+                                <select id="categoryFilter" class="custom-select">
+                                    <option value="all">All Categories</option>
+                                    <option value="Food">🍔 Food</option>
+                                    <option value="Shopping">🛒 Shopping</option>
+                                    <option value="Transport">🚗 Transport</option>
+                                    <option value="Utilities">💡 Utilities</option>
+                                    <option value="Entertainment">🎬 Entertainment</option>
+                                    <option value="Health">🏥 Health</option>
+                                    <option value="Travel">✈️ Travel</option>
+                                    <option value="Others">📦 Miscellaneous</option>
+                                </select>
+                                <select id="sortSelector" class="custom-select">
+                                    <option value="date-desc">Newest First</option>
+                                    <option value="date-asc">Oldest First</option>
+                                    <option value="amount-desc">Highest Amount</option>
+                                    <option value="amount-asc">Lowest Amount</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date range panel (collapsible/visible) -->
+                    <div class="date-filter-row">
+                        <div class="date-filter-inputs">
+                            <span class="date-label">From:</span>
+                            <input type="date" id="dateFilterFrom" class="custom-date-input">
+                            <span class="date-label">To:</span>
+                            <input type="date" id="dateFilterTo" class="custom-date-input">
+                            <button id="resetFiltersBtn" class="btn btn-text-secondary" title="Reset all filters">
+                                <i data-lucide="refresh-cw"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Transaction List Container -->
+                    <div class="ledger-body">
+                        <div class="empty-state" id="emptyState" style="display: none;">
+                            <div class="empty-icon">
+                                <i data-lucide="inbox"></i>
+                            </div>
+                            <p class="empty-title">No transactions found</p>
+                            <p class="empty-desc">Try resetting your filters or add your first expense above!</p>
+                        </div>
+                        
+                        <div class="expense-cards-list" id="expenseListContainer">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2026 ApexSpend. Built with premium glassmorphism styling.</p>
+        </footer>
+    </div>
+
+    <!-- MODAL 1: Edit Budget -->
+    <div id="budgetModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Set Monthly Budget</h3>
+                <button class="modal-close" id="closeBudgetModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-instruction">Enter your maximum target monthly spending amount.</p>
+                <div class="form-group">
+                    <label for="budgetInput">Budget Limit ($)</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="dollar-sign"></i>
+                        <input type="number" id="budgetInput" step="1" min="1" placeholder="1000">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelBudgetBtn">Cancel</button>
+                <button class="btn btn-primary" id="saveBudgetBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Edit Expense -->
+    <div id="editExpenseModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Edit Transaction</h3>
+                <button class="modal-close" id="closeEditModalBtn">&times;</button>
+            </div>
+            <form id="editExpenseForm">
+                <input type="hidden" id="editExpenseId">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="editExpenseTitle">Title *</label>
+                        <div class="input-with-icon">
+                            <i data-lucide="tag"></i>
+                            <input type="text" id="editExpenseTitle" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editExpenseAmount">Amount ($) *</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="dollar-sign"></i>
+                                <input type="number" id="editExpenseAmount" step="0.01" min="0.01" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="editExpenseCategory">Category *</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="grid"></i>
+                                <select id="editExpenseCategory" required>
+                                    <option value="Food">Food & Dining</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Transport">Transport</option>
+                                    <option value="Utilities">Utilities & Bills</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Health">Health & Medical</option>
+                                    <option value="Travel">Travel</option>
+                                    <option value="Others">Miscellaneous</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editExpenseDate">Date *</label>
+                        <div class="input-with-icon">
+                            <i data-lucide="calendar"></i>
+                            <input type="date" id="editExpenseDate" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editExpenseDesc">Description (Optional)</label>
+                        <div class="input-with-icon align-start">
+                            <i data-lucide="align-left" style="margin-top: 10px;"></i>
+                            <textarea id="editExpenseDesc" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toastNotification" class="toast">
+        <div class="toast-content">
+            <i data-lucide="info" id="toastIcon"></i>
+            <span id="toastMsg">Action completed successfully!</span>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
